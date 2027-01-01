@@ -14,8 +14,29 @@ on:
         type: string
 
 jobs:
+  test:
+    name: Unit tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake make git build-essential
+
+      - name: Run tests (ASAN)
+        run: ./test.sh
+
   build-linux:
     name: Build Linux (${{ matrix.arch }})
+    needs: test
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -58,6 +79,7 @@ jobs:
 
   build-macos:
     name: Build macOS (${{ matrix.arch }})
+    needs: test
     runs-on: macos-latest
     strategy:
       fail-fast: false
@@ -94,6 +116,7 @@ jobs:
 
   build-windows:
     name: Build Windows (${{ matrix.cpu }})
+    needs: test
     runs-on: windows-latest
     strategy:
       fail-fast: false
