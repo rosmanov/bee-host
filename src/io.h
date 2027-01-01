@@ -52,7 +52,7 @@
 /* Timestamp format for log entries */
 #define ELOG_TS_FMT "%Y-%m-%d %H:%M:%S"
 
-/* Chrome's payload size limit is 64K. Firefox allows payloads up to 4GB,
+/* Chrome's payload size limit is 64 MiB. Firefox allows payloads up to 4 GB,
    but we limit the request size to the smallest value. */
 #define MAX_BROWSER_REQUEST_SIZE (64u * 1024 * 1024)
 
