@@ -297,13 +297,18 @@ jobs:
           }
           VERSION="${VERSION#v}"
 
-          if ! git rev-parse "$VERSION^{tag}" >/dev/null 2>&1; then
+          if ! git fetch --force origin "refs/tags/$VERSION:refs/tags/$VERSION"; then
+            echo "Failed to fetch refs/tags/$VERSION"
+            exit 1
+          fi
+
+          if ! git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
             echo "Tag $VERSION does not exist"
             exit 1
           fi
 
           TAG_MESSAGE=$(
-              git tag -l --format='%(contents)' "$VERSION"
+              git tag -l --format='%(contents)' "$VERSION" | sed '/^-----BEGIN SSH SIGNATURE-----/,$d'
           )
           if [[ -z "$TAG_MESSAGE" ]]; then
               TAG_MESSAGE=$(git log -1 --pretty=%B "$VERSION" 2>/dev/null || true)
