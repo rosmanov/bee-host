@@ -29,6 +29,8 @@ set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
 
 # Option to use system-provided dependencies (for Nix, distro packages, etc.)
 option(USE_SYSTEM_DEPS "Use system-provided libuv and cJSON instead of downloading" OFF)
+option(BUILD_TESTING "Build the unit tests (run with ctest)" OFF)
+option(SANITIZE "Build beectl and the tests with AddressSanitizer and UBSan" OFF)
 
 include(CheckCSourceCompiles)
 include(CheckFunctionExists)
@@ -243,6 +245,15 @@ else()
   setup_external_dependencies()
 endif()
 
+# Enables ASan/UBSan on a target when -DSANITIZE=ON
+function(beectl_apply_sanitizers target)
+  if(SANITIZE AND NOT MSVC AND NOT WIN32)
+    target_compile_options(${target} PRIVATE
+      -fsanitize=address,undefined -fno-omit-frame-pointer -g)
+    target_link_libraries(${target} PRIVATE -fsanitize=address,undefined)
+  endif()
+endfunction()
+
 # beectl
 set(BEECTL_SRCS
   src/beectl.c
@@ -316,6 +327,12 @@ if(UNIX AND NOT APPLE)
 endif()
 
 set_property(TARGET beectl PROPERTY C_STANDARD 11) # C11
+beectl_apply_sanitizers(beectl)
+
+if(BUILD_TESTING)
+  enable_testing()
+  add_subdirectory(tests)
+endif()
 
 # Add external project dependencies if any (empty for system deps)
 if(BEECTL_EXTERNAL_TARGETS)

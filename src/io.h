@@ -52,6 +52,10 @@
 /* Timestamp format for log entries */
 #define ELOG_TS_FMT "%Y-%m-%d %H:%M:%S"
 
+/* Chrome's payload size limit is 64K. Firefox allows payloads up to 4GB,
+   but we limit the request size to the smallest value. */
+#define MAX_BROWSER_REQUEST_SIZE (64u * 1024 * 1024)
+
 #ifndef NDEBUG
 
 /* Close the log file at exit */
@@ -75,6 +79,10 @@ void elog_log (const char *level, const char *file, int line, const char *func,
   // If you truly need wide output, keep this; otherwise prefer UTF-8 narrow.
 # define elog_error(...) elog_log ("ERROR", __FILE__, __LINE__, __func__, __VA_ARGS__)
 #endif
+
+/* Largest request accepted from the browser. Matches Chrome's 64 MiB limit for
+   messages sent to a native host (Firefox allows up to 4 GB). */
+#define MAX_BROWSER_REQUEST_SIZE (64u * 1024 * 1024)
 
 /* Reads browser request from the standard input.
 

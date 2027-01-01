@@ -1,0 +1,6 @@
+# tests/ isn't in the root compile_commands.json (it points at build/, which
+# doesn't build the tests), so use the database from ./test.sh for them.
+If:
+  PathMatch: tests/.*
+CompileFlags:
+  CompilationDatabase: build-test
