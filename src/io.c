@@ -242,7 +242,7 @@ read_browser_request (uint32_t *size)
       return text;
     }
 
-  if (unlikely ((text = malloc (*size)) == NULL))
+  if (unlikely ((text = malloc ((size_t)*size + 1)) == NULL))
     {
       perror ("Failed to allocate memory for the text");
       return text;
@@ -254,6 +254,8 @@ read_browser_request (uint32_t *size)
       free (text);
       return NULL;
     }
+
+  text[*size] = '\0';
 
   return text;
 }
