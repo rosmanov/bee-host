@@ -242,6 +242,13 @@ read_browser_request (uint32_t *size)
       return text;
     }
 
+  if (*size > MAX_BROWSER_REQUEST_SIZE)
+    {
+      elog_error ("Request size %u exceeds maximum allowed size %u\n",
+                  (unsigned)*size, MAX_BROWSER_REQUEST_SIZE);
+      return text;
+    }
+
   if (unlikely ((text = malloc ((size_t)*size + 1)) == NULL))
     {
       perror ("Failed to allocate memory for the text");

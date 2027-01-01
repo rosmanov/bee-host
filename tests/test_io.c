@@ -9,7 +9,8 @@
 #include <unistd.h>
 
 /* Replaces stdin with a pipe holding `len` bytes, then returns the result of
-   read_browser_request(). The write end is closed, so short input means EOF. */
+   read_browser_request(). The write end is closed, so short input means EOF.
+ */
 static char *
 request_from_bytes (const void *data, size_t len, uint32_t *size)
 {
@@ -19,7 +20,7 @@ request_from_bytes (const void *data, size_t len, uint32_t *size)
 
   CHECK (saved_stdin != -1);
   CHECK (pipe (fds) == 0);
-  CHECK (write (fds[1], data, len) == (ssize_t) len);
+  CHECK (write (fds[1], data, len) == (ssize_t)len);
   close (fds[1]);
   dup2 (fds[0], STDIN_FILENO);
   close (fds[0]);
@@ -31,10 +32,40 @@ request_from_bytes (const void *data, size_t len, uint32_t *size)
   return result;
 }
 
+static FILE *stderr_capture;
+static int saved_stderr = -1;
+
+/* Redirects stderr to a temp file until end_capture_stderr() is called. */
+static void
+begin_capture_stderr (void)
+{
+  stderr_capture = tmpfile ();
+  CHECK (stderr_capture != NULL);
+  fflush (stderr);
+  saved_stderr = dup (STDERR_FILENO);
+  dup2 (fileno (stderr_capture), STDERR_FILENO);
+}
+
+/* Restores stderr and copies what was written into `buf`. */
+static void
+end_capture_stderr (char *buf, size_t bufsz)
+{
+  size_t n;
+
+  fflush (stderr);
+  dup2 (saved_stderr, STDERR_FILENO);
+  close (saved_stderr);
+
+  rewind (stderr_capture);
+  n = fread (buf, 1, bufsz - 1, stderr_capture);
+  buf[n] = '\0';
+  fclose (stderr_capture);
+}
+
 /* Builds "<uint32 length prefix><payload>" where the prefix is `declared`. */
 static char *
-request_with_prefix (uint32_t declared, const char *payload, size_t payload_len,
-                     uint32_t *size)
+request_with_prefix (uint32_t declared, const char *payload,
+                     size_t payload_len, uint32_t *size)
 {
   char buf[64];
   char *result;
@@ -93,12 +124,26 @@ test_truncated_prefix_is_rejected (void)
 }
 
 static void
-test_oversized_request_is_rejected (void)
+check_oversized_is_rejected (uint32_t declared)
 {
+  char log[512];
   uint32_t size = 0;
-  char *text = request_with_prefix (UINT32_MAX, "", 0, &size);
+  char *text;
+
+  begin_capture_stderr ();
+  text = request_with_prefix (declared, "", 0, &size);
+  end_capture_stderr (log, sizeof log);
 
   CHECK (text == NULL);
+  CHECK (strstr (log, "exceeds maximum allowed size") != NULL);
+  free (text);
+}
+
+static void
+test_oversized_request_is_rejected (void)
+{
+  check_oversized_is_rejected (MAX_BROWSER_REQUEST_SIZE + 1);
+  check_oversized_is_rejected (UINT32_MAX);
 }
 
 int
