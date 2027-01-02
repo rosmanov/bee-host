@@ -1,3 +1,7 @@
+* Sat Jan 02 2027 Ruslan Osmanov <608192+rosmanov@users.noreply.github.com> - 1.5.4-1
+- Fixed a heap over-read: the browser request was not NUL-terminated before JSON parsing.
+- Reject browser requests larger than 64 MiB.
+- Added unit tests and an ASan/UBSan build option.
 * Sat May 31 2025 Ruslan Osmanov <608192+rosmanov@users.noreply.github.com> - 1.4.0-1
 - Added automatic text field updates on file change (issue #3).
 * Tue Apr 21 2025 Ruslan Osmanov <608192+rosmanov@users.noreply.github.com> - 1.3.7-3
